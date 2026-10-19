@@ -1,0 +1,9 @@
+{
+  "title": "Sunlight & rain",
+  "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "series": [
+    { "name": "sun hours", "color": "#ffb547", "values": [62, 78, 121, 168, 205, 211, 220, 204, 156, 111, 70, 55] },
+    { "name": "rain mm", "color": "#3a86ff", "values": [78, 58, 60, 52, 61, 58, 55, 62, 64, 82, 88, 85] },
+    { "name": "wind", "color": "#ff5c39", "values": [120, 115, 110, 90, 80, 70, 72, 75, 85, 100, 112, 125] }
+  ]
+}
