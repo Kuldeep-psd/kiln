@@ -38,7 +38,7 @@ import('./types').then(({ default: libs }) => {
   }
 })
 
-monaco.editor.defineTheme('workbench', {
+monaco.editor.defineTheme('kiln', {
   base: 'vs-dark',
   inherit: true,
   rules: [
@@ -77,7 +77,7 @@ export const isCode = (name: string) => /\.(m?js|ts|glsl|frag|vert|wgsl|json|txt
 
 export function createEditor(el: HTMLElement) {
   const editor = monaco.editor.create(el, {
-    theme: 'workbench',
+    theme: 'kiln',
     automaticLayout: true,
     fontSize: 12.5,
     lineHeight: 20,
@@ -122,7 +122,11 @@ export function createEditor(el: HTMLElement) {
       if (vs) editor.restoreViewState(vs)
       editor.focus()
     },
-    add(name: string, src: string) { model(name)?.dispose(); monaco.editor.createModel(src, lang(name), uri(name)) },
+    add(name: string, src: string) {
+      const m = model(name)
+      if (m) m.setValue(src) // replacing the open file must not blank the editor
+      else monaco.editor.createModel(src, lang(name), uri(name))
+    },
     remove(name: string) { model(name)?.dispose() },
     rename(from: string, to: string) { const src = model(from)!.getValue(); this.remove(from); this.add(to, src); if (current === from) this.open(to) },
     // Syntax errors only (TS codes < 2000) — type errors shouldn't block live reload.

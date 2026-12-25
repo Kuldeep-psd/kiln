@@ -1,70 +1,104 @@
-# Workbench
+# Kiln
 
-A browser-based creative-coding workbench: write a sketch, see it live, tweak it in the inspector, keyframe it on the timeline, and export it at high resolution. It's a static web app with no backend. Projects and assets are stored in your browser (IndexedDB).
+Creative coding in one view: the code, a control for every value, a timeline and the export, around the thing you're making.
+
+**[Open Kiln](https://kiln-sketch.vercel.app)**, or read [how it was designed](https://www.kuldes.com/project/kiln).
+
+![Kiln with a 3D sketch open: the code on the left, a red displaced sphere in the middle, its sliders on the right and a timeline underneath, playing.](docs/demo.gif)
+
+1. **Write a sketch.** Use p5.js, three.js, GLSL or a plain canvas. Sketches written for p5 run as they are, and any npm package can be imported by name.
+2. **Turn values into controls.** Wrap them in `params()` and each one gets a slider, colour picker, dropdown or switch.
+3. **Animate them.** Click the diamond next to a control to add a keyframe, then change the value at another time.
+4. **Export it.** Kiln runs the sketch again off screen, one frame at a time, so what you save has the same seed and motion as the preview, at up to 16,384 pixels wide.
+
+| Procedural forms | Strange attractor | Voronoi relaxation | Reaction diffusion |
+| --- | --- | --- | --- |
+| ![Thin gold lines twisting into a three-pointed form](docs/procedural-forms.webp) | ![Fine glowing threads folding over each other](docs/strange-attractor.webp) | ![Coloured cells packed together like foam](docs/voronoi-relaxation.webp) | ![A maze-like pattern grown by a chemical simulation](docs/reaction-diffusion.webp) |
+
+These four are among the 24 examples in the app, which also cover boids, L-systems, pixel sorting, halftones, slit-scan video, raymarching and 3D models. Opening one makes a copy that is yours to edit.
+
+There is no account and no server. Projects and the files you add stay in your browser.
+
+## Run it
+
+You need Node.js 22.12 or later.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static output in dist/
+npm run dev
 ```
 
-**Deploy to Vercel:** import the repo (Vercel detects Vite: build `npm run build`, output `dist`), or run `npx vercel`. No env vars or server needed.
+Open http://localhost:5173. `npm run build` writes a static site to `dist`, which any static host can serve.
 
-## Writing sketches
-
-The entry file (★) runs as an ES module inside a sandboxed iframe.
-
-- **p5.js 1.11** global mode works as-is (`setup`, `draw`, `preload`, events). Pasted p5 sketches run unchanged, and `loadImage('assets/photo.jpg')` finds `photo.jpg` in Assets.
-- **three.js r186**: `import * as THREE from 'three'`, addons via `three/addons/...`.
-- **Any npm package**: `import { Delaunay } from 'd3-delaunay'` loads from esm.sh, sharing the same three.js instance.
-- **Project files**: import them with `import { f } from './utils'`, `import frag from './shader.frag'` (string) or `import data from './data.json'`. `.ts` files are transpiled.
-
-Extra globals:
+## Write a sketch
 
 ```js
 const P = params({
-  count: [5000, 100, 20000, 1],  // [value, min, max, step] → slider
-  speed: 1.2,                    // number box
-  color: '#ff5c39',              // colour picker
-  trails: true,                  // checkbox
-  mode: ['flow', 'curl'],        // dropdown
+  count: [400, 10, 2000, 1],   // [value, min, max, step] makes a slider
+  spin: 0.4,                   // a number box
+  ink: '#ff5c39',              // a colour picker
+  trails: true,                // a switch
+  shape: ['dots', 'lines'],    // a dropdown
 })
-P.count            // live value: inspector edits and keyframes show up here
 
-time()             // timeline seconds; deterministic during export
-seed               // Math.random, p5 random() and noise() are seeded with this
+function setup() {
+  createCanvas(windowWidth, windowHeight)
+}
 
-assets.url('photo.jpg')           // blob URL, works with any loader
-await assets.image('photo.jpg')   // HTMLImageElement
-assets.video('clip.mp4')          // muted looping <video>, seeked frame by frame during export
-await assets.font('Inter.ttf')    // returns the CSS family name
-await assets.model('object.glb')  // GLTF
-await assets.environment('studio.hdr')
-assets.first('image')             // first image in Assets
+function draw() {
+  background(9, P.trails ? 20 : 255)
+  translate(width / 2, height / 2)
+  stroke(P.ink)
+  strokeWeight(4)
+  for (let i = 0; i < P.count; i++) {
+    const a = i * 2.4 + time() * P.spin, r = sqrt(i / P.count) * width * 0.45
+    const x = cos(a) * r, y = sin(a) * r
+    P.shape === 'dots' ? point(x, y) : line(x, y, x * 0.96, y * 0.96)
+  }
+}
 ```
 
-For resolution-independent output, respect `devicePixelRatio`. p5 does this by default. In three.js, call `renderer.setPixelRatio(devicePixelRatio)`.
+Reading `P.count` always gives the current value, whether it came from the code, a control or a keyframe. `time()` is the position on the timeline in seconds.
 
-## Motion
+[Writing sketches](docs/writing-sketches.md) covers the rest: libraries and imports, images, video, fonts and 3D models, grouping controls, keyframes, and every keyboard shortcut.
 
-Click ◆ next to a parameter to keyframe it at the playhead. Once a parameter has a track, any edit made at another time adds a keyframe there (auto-key). You can drag keyframes, double-click a lane to add one, and change easing (smooth, linear, hold) per keyframe. Procedural animation in code keeps working as normal.
+## How it works
 
-## Export
+A sketch runs in its own iframe. Before it starts, Kiln replaces `Math.random` with a seeded version, and passes in `params()`, `time()` and `assets`.
 
-**Export → format & size → Render.** The sketch is re-run in a hidden iframe on a virtual clock, with `performance.now`, `requestAnimationFrame` and `Date.now` patched. It is stepped frame by frame at the target pixel density and encoded with WebCodecs ([mediabunny](https://mediabunny.dev)). Formats: PNG, JPEG, WebP, MP4 (H.264/HEVC/AV1), WebM (VP9/AV1), transparent WebM (VP9 alpha) and a PNG-sequence `.zip`. Frames before the start time are simulated, so particle trails and simulations come out the way they look in the preview.
+For an export, Kiln opens a second, hidden iframe and also replaces the clock: `performance.now`, `Date.now` and `requestAnimationFrame` only move when Kiln steps them. Each frame can take as long as it needs, because the sketch can't tell. Kiln draws it at the size you asked for, then encodes it with the browser's own WebCodecs. Frames before your start time are simulated too, so trails and simulations look as they did in the preview.
 
-## Keys
+## Where things are
 
-`⌘↵` / `⌘S` run · `⌘R` new seed · `Space` play/pause · `⌫` delete the selected keyframe
-
-Panels: `⌘1` sidebar · `⌘E` code · `⌘J` timeline · `⌘I` parameters · `⌘\` focus (canvas only, `Esc` to leave). Your layout is remembered between visits.
-
-To scrub a number, drag its label (parameters, Duration, W/H/Seed). Hold `Shift` for fine steps and `Alt` for coarse ones. Use `params('Camera', {...})` to group parameters into collapsible sections.
+| Path | |
+| --- | --- |
+| `src/runner.ts` | Builds a sketch's files into modules and starts its iframe |
+| `src/runtime.js` | Runs inside the iframe: the seed, the clock, `params()`, `time()` and `assets` |
+| `src/export.ts` | Steps the hidden copy frame by frame and encodes the result |
+| `src/params.ts` | What each kind of control is, and the values between keyframes |
+| `src/ui.ts` | The controls panel and the timeline |
+| `src/editor.ts` | The code editor, and TypeScript to JavaScript |
+| `src/main.ts` | Projects, files, the toolbar, shortcuts and the export window |
+| `src/db.ts` | Saving in the browser |
+| `src/examples.ts`, `src/examples/` | The examples and the two blank starting points |
 
 ## Limits
 
-- The sketch shares the page's main thread. An infinite loop freezes the tab. Code is autosaved before every run, and after a reload the workbench skips autorun if the last run never started.
-- Video export has no audio track.
-- `setTimeout`/`setInterval`-driven animation isn't virtualised during export. Use `time()` or `requestAnimationFrame` instead.
-- Video encoding depends on the browser's WebCodecs support. Chrome and Edge support all formats.
-- p5, three.js and npm imports load from jsdelivr and esm.sh, so you need a network connection.
+- Projects are saved in one browser, at one web address. Clearing that site's data deletes them.
+- A sketch can reach the page around it, so only run code you trust.
+- An infinite loop freezes the tab. Your code is saved before each run, and after a reload Kiln waits for you to press Run.
+- Exported video has no sound.
+- Animation driven by `setTimeout` or `setInterval` won't match in an export. Use `time()` or `requestAnimationFrame`.
+- Which video formats work depends on the browser. Chrome and Edge support the most.
+- It is made for a computer. On a phone you can watch and export a sketch, but not edit it.
+- You need to be online: p5.js, three.js and npm packages load from jsDelivr and esm.sh.
+
+## Credits
+
+Built with [Monaco](https://microsoft.github.io/monaco-editor/) (MIT), [Mediabunny](https://mediabunny.dev) (MPL-2.0), [client-zip](https://github.com/Touffy/client-zip) (MIT) and [Lucide](https://lucide.dev) icons (ISC). Sketches run on [p5.js](https://p5js.org) (LGPL-2.1) and [three.js](https://threejs.org) (MIT). The typefaces are [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/). The fragment shader example follows Inigo Quilez's article on [domain warping](https://iquilezles.org/articles/warp).
+
+## Licence
+
+[MIT](LICENSE), copyright Kuldeep Singh. Libraries, icons and typefaces keep their own licences.
+
+Made by [Kuldeep Singh](https://kuldes.com).

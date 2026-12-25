@@ -59,7 +59,7 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom)
 composer.addPass(new OutputPass())
 
-const noise4 = createNoise4D(Math.random) // Math.random is seeded by the workbench
+const noise4 = createNoise4D(Math.random) // Math.random is seeded by Kiln
 const v = new THREE.Vector3()
 
 renderer.setAnimationLoop(() => {

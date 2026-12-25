@@ -1,4 +1,4 @@
-// Globals available to every sketch in the Workbench.
+// Globals available to every sketch in Kiln.
 
 type ParamSpec =
   | number                                  // number box

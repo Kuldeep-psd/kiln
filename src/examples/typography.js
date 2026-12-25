@@ -1,7 +1,7 @@
 // Kinetic type — each letter is stretched by a travelling wave.
 // Drop a .ttf/.otf/.woff into Assets and it is used automatically.
 const P = params({
-  text: 'WORKBENCH',
+  text: 'KILN',
   rows: [9, 1, 24, 1],
   wave: [0.55, 0, 2],
   speed: [1.2, 0, 4],

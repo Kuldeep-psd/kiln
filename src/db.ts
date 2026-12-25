@@ -1,5 +1,6 @@
 // Tiny IndexedDB key-value store. Projects are JSON; assets are Blobs.
 const open = new Promise<IDBDatabase>((resolve, reject) => {
+  // Kiln's name before the rename. Changing it would hide everyone's saved projects.
   const req = indexedDB.open('workbench', 1)
   req.onupgradeneeded = () => req.result.createObjectStore('kv')
   req.onsuccess = () => resolve(req.result)

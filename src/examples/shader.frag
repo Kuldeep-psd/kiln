@@ -1,4 +1,4 @@
-// Domain-warped fbm (after Inigo Quilez). Resolution-independent: uv is normalised by height.
+// Domain-warped fbm (after Inigo Quilez, https://iquilezles.org/articles/warp). Resolution-independent: uv is normalised by height.
 precision highp float;
 
 uniform vec2 uResolution;
